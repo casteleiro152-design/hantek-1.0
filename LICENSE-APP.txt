@@ -1,0 +1,1 @@
+HantekScope application code: all rights reserved by its author unless a separate license is added. Third-party Hantek1008Py code is fetched at build time under Apache License 2.0; see vendor/HANTEK1008PY-LICENSE in the build output/repository.
