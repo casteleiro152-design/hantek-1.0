@@ -1,0 +1,56 @@
+name: Build HantekScope for Windows
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Fetch open-source Hantek protocol driver
+        shell: pwsh
+        run: |
+          Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/mfg92/hantek1008py/master/hantek1008.py" `
+            -OutFile "vendor/hantek1008.py"
+          Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/mfg92/hantek1008py/master/LICENSE" `
+            -OutFile "vendor/HANTEK1008PY-LICENSE"
+
+      - name: Build standalone EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name HantekScope `
+            --collect-all pyqtgraph `
+            --collect-all PySide6 `
+            --collect-all libusb_package `
+            --hidden-import usb.backend.libusb1 `
+            --hidden-import usb.backend.libusb0 `
+            --hidden-import vendor.hantek1008 `
+            app/main.py
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: HantekScope-Windows-x64
+          path: dist/HantekScope.exe
+          if-no-files-found: error
